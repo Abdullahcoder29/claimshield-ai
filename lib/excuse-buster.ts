@@ -23,7 +23,7 @@ const rules: Rule[] = [
   },
   {
     category: "Outside coverage period",
-    pattern: /\b(out of warranty|warranty (has )?expired|outside (the )?(coverage|warranty) period|expired warranty|coverage period (has )?ended)\b/i,
+    pattern: /\b(out of warranty|warranty (period )?(has )?expired|outside (the )?(coverage|warranty) period|expired warranty|coverage period (has )?ended)\b/i,
     signal: "The response refers to an expired or inapplicable coverage period.",
     verify: "Check the coverage start date, duration, exclusions, extensions and the date the issue was first reported.",
     records: ["Warranty certificate or policy", "Purchase receipt", "First complaint or fault report"]
@@ -65,7 +65,7 @@ const rules: Rule[] = [
   },
   {
     category: "No fault found",
-    pattern: /\b(no fault (was )?found|unable to reproduce (the )?(fault|issue)|no defect detected|passed (our )?(inspection|testing)|working as intended)\b/i,
+    pattern: /\b(no fault (was )?found|(?:inspection|testing|test results?) (?:found|showed|identified) no fault|found no fault|unable to reproduce (the )?(fault|issue)|no defect detected|passed (our )?(inspection|testing)|working as intended)\b/i,
     signal: "The response says an inspection or test did not reproduce or identify the reported issue.",
     verify: "Ask what tests were performed, under what conditions, and whether the reported symptoms and intermittent faults were considered.",
     records: ["Inspection or diagnostic report", "Test results and dates", "Your dated description, photos or recordings of the issue"]
