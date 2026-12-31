@@ -14,6 +14,7 @@ export type EvidenceMatchResult = {
 type FieldType = EvidenceDifference["type"];
 type FieldValue = { fileName: string; value: string; context: string };
 type ExtractedField = { type: FieldType; key: string; value: string; context: string };
+type DocumentFields = { documentIndex: number; fileName: string; fields: ExtractedField[] };
 
 const dateValue = String.raw`(\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4})`;
 const moneyValue = String.raw`(?:PKR|Rs\.?|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:PKR|rupees|USD|EUR|GBP)`;
@@ -72,7 +73,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
   for (const doc of safeDocs) {
     const seen = new Set<string>();
     for (const field of doc.fields) {
-      const signature = field.key + ":" + normalize(field.value);
+      const signature = field.key + ":" + normalize(field.value, field.type);
       if (seen.has(signature)) continue;
       seen.add(signature);
       const groupKey = field.type + ":" + field.key;
@@ -85,10 +86,10 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
   const differences: EvidenceDifference[] = [];
   const sharedKeys = new Set<string>();
   for (const [groupKey, entries] of grouped) {
-    const docsWithField = new Set(entries.map((entry) => entry.fileName));
+    const docsWithField = new Set(entries.map((entry) => safeDocs.find((doc) => doc.fileName === entry.fileName)?.documentIndex ?? entry.fileName));
     if (docsWithField.size < 2) continue;
     sharedKeys.add(groupKey);
-    const distinct = new Set(entries.map((entry) => normalize(entry.value)));
+    const distinct = new Set(entries.map((entry) => normalize(entry.value, entries[0] ? (groupKey.split(":")[0] as FieldType) : "reference")));
     if (distinct.size > 1) {
       const type = groupKey.split(":")[0] as FieldType;
       const note = type === "amount"
