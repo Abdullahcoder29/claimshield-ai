@@ -3,6 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import { reviewExcuses } from "@/lib/excuse-buster";
 import { reviewCounterArgument } from "@/lib/counter-argument";
+import type { EvidenceMatchResult } from "@/lib/evidence-match";
 import { ShieldCheck, FileText, UploadCloud, ScanSearch, Scale, Copy, Download, AlertTriangle, CheckCircle2, ChevronRight, MessageSquareText, Sparkles, X, Printer } from "lucide-react";
 
 type Analysis = {
@@ -87,6 +88,10 @@ export default function Home() {
   const [reply, setReply] = useState("");
   const [counter, setCounter] = useState("");
   const [drag, setDrag] = useState(false);
+  const [compareFiles, setCompareFiles] = useState<File[]>([]);
+  const [compareResult, setCompareResult] = useState<EvidenceMatchResult | null>(null);
+  const [compareBusy, setCompareBusy] = useState(false);
+  const [compareError, setCompareError] = useState("");
   const [letter, setLetter] = useState(stageLetters.Review);
   const coverage = analysis?.coverage ?? 0;
   const circumference = 2 * Math.PI * 42;
@@ -108,6 +113,28 @@ export default function Home() {
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const compareDocuments = async () => {
+    if (compareFiles.length < 2) {
+      setCompareError("Choose at least two documents to compare.");
+      return;
+    }
+    setCompareBusy(true);
+    setCompareError("");
+    setCompareResult(null);
+    const form = new FormData();
+    compareFiles.forEach((file) => form.append("files", file));
+    try {
+      const response = await fetch("/api/compare", { method: "POST", body: form });
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error || "Comparison failed.");
+      setCompareResult(json.result as EvidenceMatchResult);
+    } catch (error) {
+      setCompareError(error instanceof Error ? error.message : "Could not compare documents.");
+    } finally {
+      setCompareBusy(false);
     }
   };
 
@@ -165,6 +192,13 @@ export default function Home() {
     <div className="section-head" id="escalation"><div><span className="eyebrow">03 / RESPONSE WORKSPACE</span><h2>Prepare your next move</h2><p>Build a measured response from facts you can verify.</p></div></div>
     <div className="panel response-panel"><div className="tabs">{stages.map((s) => <button key={s} className={stage === s ? "selected" : ""} onClick={() => { setStage(s); setLetter(stageLetters[s]); }}>{s}</button>)}</div><div className="response-body"><div><h3>{stage === "Review" ? "Clarify the record" : stage === "Notice" ? "Prepare a formal notice" : "Plan an escalation"}</h3><p>{stage === "Review" ? "Start with a neutral request for documents and clarification." : stage === "Notice" ? "Use only verified facts and check the agreement and applicable deadlines first." : "Before escalating, organize the chronology and seek appropriate professional review."}</p><label htmlFor="letter-draft">Draft workspace</label><textarea id="letter-draft" value={letter} onChange={(e) => setLetter(e.target.value)} rows={10}/><div className="actions"><button className="primary" onClick={() => void copy(letter)}><Copy size={15}/> Copy draft</button><span>Review all placeholders before use.</span></div></div><div className="tips"><div className="tip-icon"><ShieldCheck size={19}/></div><b>Keep it evidence-led</b><p>State dates, amounts and events only when you can support them with records.</p><hr/><b>Before sending</b><ul><li>Check the signed agreement.</li><li>Verify names, dates and amounts.</li><li>Check relevant deadlines.</li><li>Get qualified legal review.</li></ul></div></div></div>
     <div className="panel simulator"><div className="sim-head"><div className="tip-icon"><MessageSquareText size={19}/></div><div><h3>Excuse Buster · response review</h3><p>Paste the other party’s explanation. The tool flags common response themes and gives you neutral questions and records to verify. A match is not proof that the explanation is wrong.</p></div></div><textarea value={counter} onChange={(e) => { setCounter(e.target.value); setReply(""); }} rows={4} maxLength={30000} placeholder="Paste the response, for example: “The warranty has expired and the issue was reported too late…”"/><div className="actions"><button className="outline" onClick={() => setReply(counter.trim() ? counterResult : "Paste a response first.")}>Review response <ChevronRight size={15}/></button><span>{counter.length.toLocaleString()} / 30,000 characters</span></div>{reply && <div className="sim-result" role="status">{reply}</div>{counter.trim() && <div className="excuse-results"><div className="card-title">COUNTER-ARGUMENT REVIEW · {counterReview.checks.length} TOPICS</div><p>{counterReview.summary}</p>{counterReview.checks.map((item) => <article className="excuse-item" key={item.topic}><b>{item.topic}</b><p>Matched wording: “{item.matchedPhrase}”</p><p><strong>Question to verify:</strong> {item.question}</p><p><strong>Records to check:</strong> {item.records.join(" · ")}</p></article>)}<p className="empty">{counterReview.limitation}</p></div>}}{counter.trim() && <div className="excuse-results"><div className="card-title">POTENTIAL THEMES TO VERIFY · {excuseChecks.length}</div>{excuseChecks.length ? excuseChecks.map((item) => <article className="excuse-item" key={item.category}><b>{item.category}</b><p>{item.signal}</p><p><strong>Question to ask:</strong> {item.verify}</p><p><strong>Records to check:</strong> {item.records.join(" · ")}</p></article>) : <p className="empty">No listed theme was detected. Read the response manually and identify its exact factual and contractual basis.</p>}</div>}</div>
+    <div className="panel simulator">
+      <div className="sim-head"><div className="tip-icon"><ScanSearch size={19}/></div><div><h3>Evidence-to-Claim Matching</h3><p>Compare dates, amounts and reference numbers across 2–5 records. Differences are review leads, not proof of an error.</p></div></div>
+      <input type="file" multiple accept=".pdf,.docx,.txt,application/pdf" onChange={(event) => { setCompareFiles(Array.from(event.target.files ?? []).slice(0, 5)); setCompareResult(null); setCompareError(""); }} />
+      <div className="actions"><span>{compareFiles.length} / 5 documents selected · PDF, DOCX, TXT · 8 MB each</span><button className="primary" disabled={compareBusy || compareFiles.length < 2} onClick={() => void compareDocuments()}>{compareBusy ? "Comparing…" : "Compare documents"} <ChevronRight size={15}/></button></div>
+      {compareError && <div className="error" role="alert">{compareError}</div>}
+      {compareResult && <div className="excuse-results"><div className="card-title">COMPARISON RESULT · {compareResult.documentsReviewed} DOCUMENTS · {compareResult.differences.length} DIFFERENCES</div><p>{compareResult.sharedAnchors} shared reference categories detected.</p>{compareResult.differences.length ? compareResult.differences.map((item, index) => <article className="excuse-item" key={item.type + index}><b>{item.type.toUpperCase()} DIFFERENCE</b><p>{item.note}</p>{item.values.map((value, valueIndex) => <p key={value.fileName + valueIndex}><strong>{value.fileName}:</strong> {value.value} — {value.context}</p>)}</article>) : <p className="empty">No cross-document differences were detected by the supported text patterns.</p>}<div className="summary-box">{compareResult.limitations.map((item) => <p key={item}>{item}</p>)}</div></div>}
+    </div>
     <footer><span>© 2026 ClaimShield AI</span><span>Educational document screening · Not a law firm or legal advice</span></footer></div></section>
   </main>;
 }
