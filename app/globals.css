@@ -17,3 +17,9 @@
   .score-card>p,.finding p,.summary-box,.list-line,.steps>div{color:#333!important}
   .next-card{break-inside:avoid}
 }
+.excuse-results{margin-top:16px;border-top:1px solid #edf0f4;padding-top:15px}
+.excuse-item{padding:13px 0;border-bottom:1px solid #edf0f4}
+.excuse-item:last-child{border-bottom:0}
+.excuse-item>b{font-size:12px;color:#17263e}
+.excuse-item p{font-size:10px;line-height:1.6;color:#687789;margin:7px 0 0}
+.excuse-item strong{color:#344054}
