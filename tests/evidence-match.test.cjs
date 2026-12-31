@@ -81,3 +81,20 @@ test("handles empty input safely", () => {
   assert.equal(result.documentsReviewed, 0);
   assert.deepEqual(result.differences, []);
 });
+
+test("does not treat different currencies as equal amounts", () => {
+  const result = compareEvidenceDocuments([
+    { fileName: "a.txt", text: "Amount paid: USD 5,000." },
+    { fileName: "b.txt", text: "Amount paid: PKR 5,000." }
+  ]);
+  assert.ok(result.differences.some((item) => item.type === "amount"));
+});
+
+test("does not merge records with duplicate filenames", () => {
+  const result = compareEvidenceDocuments([
+    { fileName: "scan.txt", text: "Amount paid: PKR 5,000." },
+    { fileName: "scan.txt", text: "Amount paid: PKR 5,000." }
+  ]);
+  assert.equal(result.documentsReviewed, 2);
+  assert.equal(result.differences.length, 0);
+});
