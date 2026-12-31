@@ -100,6 +100,9 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
   for (const doc of safeDocs) {
     const seen = new Set<string>();
     for (const anchor of doc.anchors) {
+      // Do not compare identifiers when their field type cannot be identified confidently.
+      // Grouping unknown references together creates false positives (claim vs invoice vs payment IDs).
+      if (anchor.type === "reference" && anchor.comparisonKey === "general-reference") continue;
       const groupKey = anchor.type + ":" + anchor.comparisonKey;
       const signature = groupKey + ":" + normalize(anchor.value);
       if (seen.has(signature)) continue;
