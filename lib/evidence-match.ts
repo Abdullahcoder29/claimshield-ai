@@ -32,8 +32,15 @@ const fieldPatterns: Array<{ type: FieldType; key: string; regex: RegExp }> = [
   { type: "reference", key: "case_reference", regex: /\b(?:case number|ticket number|transaction reference)\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi }
 ];
 
-function normalize(value: string): string {
-  return value.toLowerCase().replace(/[\s,]/g, "").replace(/^(rs\.?|pkr|usd|eur|gbp)/, "");
+function normalize(value: string, type: FieldType): string {
+  const clean = value.toLowerCase().replace(/[\s,]/g, "");
+  if (type !== "amount") return clean;
+  const prefix = clean.match(/^(pkr|rs\.?|usd|eur|gbp|\$|€|£)/)?.[0] ?? "";
+  const suffix = clean.match(/(pkr|rupees|usd|eur|gbp)$/)?.[0] ?? "";
+  const currency = prefix || suffix || "unspecified";
+  const canonicalCurrency = currency.startsWith("rs") || currency === "rupees" ? "pkr" : currency;
+  const numeric = clean.replace(/^(pkr|rs\.?|usd|eur|gbp|\$|€|£)/, "").replace(/(pkr|rupees|usd|eur|gbp)$/, "");
+  return canonicalCurrency + ":" + numeric;
 }
 
 function collectFields(fileName: string, text: string): ExtractedField[] {
@@ -64,7 +71,8 @@ function collectFields(fileName: string, text: string): ExtractedField[] {
  * Results remain review leads, never findings of fraud or breach.
  */
 export function compareEvidenceDocuments(documents: EvidenceDocument[]): EvidenceMatchResult {
-  const safeDocs = documents.slice(0, 5).map((doc) => ({
+  const safeDocs: DocumentFields[] = documents.slice(0, 5).map((doc, documentIndex) => ({
+    documentIndex,
     fileName: doc.fileName.slice(0, 120),
     fields: collectFields(doc.fileName, doc.text)
   }));
@@ -86,7 +94,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
   const differences: EvidenceDifference[] = [];
   const sharedKeys = new Set<string>();
   for (const [groupKey, entries] of grouped) {
-    const docsWithField = new Set(entries.map((entry) => safeDocs.find((doc) => doc.fileName === entry.fileName)?.documentIndex ?? entry.fileName));
+    const docsWithField = new Set(entries.map((entry) => entry.fileName));
     if (docsWithField.size < 2) continue;
     sharedKeys.add(groupKey);
     const distinct = new Set(entries.map((entry) => normalize(entry.value, entries[0] ? (groupKey.split(":")[0] as FieldType) : "reference")));
