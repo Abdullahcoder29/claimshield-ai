@@ -49,12 +49,12 @@ function dateComparisonKey(beforeValue: string): string {
 function referenceComparisonKey(beforeValue: string): string {
   const fieldPrefix = beforeValue.slice(-80);
   const labels = [
-    { key: "claim-reference", regex: /claim\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))\\s*[:#-]?\\s*$/i },
-    { key: "order-reference", regex: /order\\s+(?:no\\.?|number|#|id)\\s*[:#-]?\\s*$/i },
-    { key: "invoice-reference", regex: /invoice\\s+(?:no\\.?|number|#|id)\\s*[:#-]?\\s*$/i },
-    { key: "payment-reference", regex: /payment\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))\\s*[:#-]?\\s*$/i },
-    { key: "transaction-reference", regex: /transaction\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))\\s*[:#-]?\\s*$/i },
-    { key: "ticket-reference", regex: /ticket\\s+(?:no\\.?|number|#|id)\\s*[:#-]?\\s*$/i }
+    { key: "claim-reference", regex: /claim\s+(?:reference|ref(?:erence)?|(?:no\.?|number|#|id))\s*[:#-]?\s*$/i },
+    { key: "order-reference", regex: /order\s+(?:no\.?|number|#|id)\s*[:#-]?\s*$/i },
+    { key: "invoice-reference", regex: /invoice\s+(?:no\.?|number|#|id)\s*[:#-]?\s*$/i },
+    { key: "payment-reference", regex: /payment\s+(?:reference|ref(?:erence)?|(?:no\.?|number|#|id))\s*[:#-]?\s*$/i },
+    { key: "transaction-reference", regex: /transaction\s+(?:reference|ref(?:erence)?|(?:no\.?|number|#|id))\s*[:#-]?\s*$/i },
+    { key: "ticket-reference", regex: /ticket\s+(?:no\.?|number|#|id)\s*[:#-]?\s*$/i }
   ];
   return labels.find((label) => label.regex.test(fieldPrefix))?.key ?? "general-reference";
 }
