@@ -1,7 +1,7 @@
 name: Verify ClaimShield AI
 on:
   push:
-    branches: [main]
+    branches: [main, 'hardening/**']
   pull_request:
     branches: [main]
 jobs:
@@ -14,4 +14,5 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build

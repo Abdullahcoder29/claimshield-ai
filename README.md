@@ -1,24 +1,40 @@
 # ClaimShield AI
 
-ClaimShield AI is a document-screening workspace for organizing claim-related material and identifying evidence gaps.
+ClaimShield AI is an educational document-screening workspace for organizing consumer-claim material, spotting text references and preparing measured correspondence. It is an MVP, not a law firm, legal service or automated legal decision-maker.
 
 ## Run locally
+
 - Node.js 20+
 - `npm install`
 - `npm run dev`
 - Open http://localhost:3000
 
-## Features in this MVP
-- Responsive legal-fintech dashboard
-- PDF, DOCX and TXT text extraction (8 MB maximum)
-- Rule-based document review signals and evidence-gap checklist
-- Case signal indicator (not a legal strength or win-probability score)
-- Three-stage response workspace with editable draft and copy action
-- Basic counter-argument category prompts
-- Export screening report as a text file
+## Current MVP features
 
-## Limitations and safety
-This version uses deterministic text matching, not an AI model. It does not determine whether a claim is legally valid, predict outcomes, or provide legal advice. Scanned PDFs requiring OCR are not supported. Documents are processed in memory; authentication, persistent storage, retention controls, audit logging, rate limiting, malware scanning and production monitoring are not included. Do not upload sensitive client material until security and privacy controls have been independently reviewed.
+- Responsive legal-fintech dashboard.
+- PDF, DOCX and TXT text extraction (8 MB maximum; PDF limited to 30 pages).
+- Basic file-signature and UTF-8 checks, empty-file checks and extracted-text size limit.
+- Deterministic text matching for four reference categories: contract/policy, written communication, financial records and delivery/performance.
+- Transparent reference coverage. This is not a legal-strength score, proof of an event, or probability of success.
+- Three editable response drafts: review, notice and escalation.
+- Excuse Buster: flags common response themes (evidence, coverage period, alleged misuse, timing, refund, third-party responsibility and exclusions) and suggests neutral verification questions and records.
+- Counter-argument review checklist remains a limited keyword/topic aid; it does not decide legal merits.
+- Export screening results as TXT or use the browser's Print / Save PDF function.
+
+## Privacy and security limitations
+
+Uploaded files are processed in memory by the analysis route and are not intentionally persisted by this application. This does not replace a security or privacy audit. The MVP does not include authentication, authorization, rate limiting, malware scanning, OCR, secure long-term storage, retention/deletion controls, audit logging, monitoring, or jurisdiction-specific legal review. Do not upload sensitive client or identity documents to a public deployment until these controls have been designed, implemented and independently reviewed.
+
+## Important limitations
+
+The analyzer uses deterministic keyword matching, not an AI model. A detected reference does not prove the underlying fact. A missing reference does not prove that evidence does not exist elsewhere. The counter-argument checklist does not assess legal merits. Generated correspondence is a general template and must be checked against the actual facts, contract, deadlines and local law.
 
 ## Before production
-Add automated tests, authentication/authorization, secure storage and deletion controls, privacy terms, jurisdiction-specific legal review, monitoring, abuse protection and a properly secured AI provider integration if required.
+
+1. Expand automated unit and integration tests, including malicious and malformed document cases.
+2. Add authentication, authorization, abuse protection and rate limiting.
+3. Define a privacy policy, lawful processing basis, retention schedule and deletion controls.
+4. Add safe document storage only if required, with encryption and strict access controls.
+5. Review PDF/DOCX parser security and dependency advisories.
+6. Obtain jurisdiction-specific legal review of templates and product claims.
+7. Add monitoring, backups, incident response and deployment hardening.
