@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { reviewExcuses } from "@/lib/excuse-buster";
 import { ShieldCheck, FileText, UploadCloud, ScanSearch, Scale, Copy, Download, AlertTriangle, CheckCircle2, ChevronRight, MessageSquareText, Sparkles, X, Printer } from "lucide-react";
 
 type Analysis = {
@@ -117,6 +118,8 @@ export default function Home() {
     }
   };
 
+  const excuseChecks = useMemo(() => reviewExcuses(counter), [counter]);
+
   const counterResult = useMemo(() => {
     if (!counter.trim()) return "";
     const s = counter.toLowerCase();
@@ -172,7 +175,7 @@ export default function Home() {
     </>}
     <div className="section-head" id="escalation"><div><span className="eyebrow">03 / RESPONSE WORKSPACE</span><h2>Prepare your next move</h2><p>Build a measured response from facts you can verify.</p></div></div>
     <div className="panel response-panel"><div className="tabs">{stages.map((s) => <button key={s} className={stage === s ? "selected" : ""} onClick={() => { setStage(s); setLetter(stageLetters[s]); }}>{s}</button>)}</div><div className="response-body"><div><h3>{stage === "Review" ? "Clarify the record" : stage === "Notice" ? "Prepare a formal notice" : "Plan an escalation"}</h3><p>{stage === "Review" ? "Start with a neutral request for documents and clarification." : stage === "Notice" ? "Use only verified facts and check the agreement and applicable deadlines first." : "Before escalating, organize the chronology and seek appropriate professional review."}</p><label htmlFor="letter-draft">Draft workspace</label><textarea id="letter-draft" value={letter} onChange={(e) => setLetter(e.target.value)} rows={10}/><div className="actions"><button className="primary" onClick={() => void copy(letter)}><Copy size={15}/> Copy draft</button><span>Review all placeholders before use.</span></div></div><div className="tips"><div className="tip-icon"><ShieldCheck size={19}/></div><b>Keep it evidence-led</b><p>State dates, amounts and events only when you can support them with records.</p><hr/><b>Before sending</b><ul><li>Check the signed agreement.</li><li>Verify names, dates and amounts.</li><li>Check relevant deadlines.</li><li>Get qualified legal review.</li></ul></div></div></div>
-    <div className="panel simulator"><div className="sim-head"><div className="tip-icon"><MessageSquareText size={19}/></div><div><h3>Counter-argument review checklist</h3><p>Paste the other party’s response to identify topics that may need verification. This is a basic keyword check, not legal argument analysis.</p></div></div><textarea value={counter} onChange={(e) => setCounter(e.target.value)} rows={3} placeholder="Paste a response or objection here…"/><button className="outline" onClick={() => setReply(counter.trim() ? counterResult : "Paste a response first.")}>Check review topics <ChevronRight size={15}/></button>{reply && <div className="sim-result" role="status">{reply}</div>}</div>
+    <div className="panel simulator"><div className="sim-head"><div className="tip-icon"><MessageSquareText size={19}/></div><div><h3>Excuse Buster · response review</h3><p>Paste the other party’s explanation. The tool flags common response themes and gives you neutral questions and records to verify. A match is not proof that the explanation is wrong.</p></div></div><textarea value={counter} onChange={(e) => { setCounter(e.target.value); setReply(""); }} rows={4} maxLength={30000} placeholder="Paste the response, for example: “The warranty has expired and the issue was reported too late…”"/><div className="actions"><button className="outline" onClick={() => setReply(counter.trim() ? counterResult : "Paste a response first.")}>Review response <ChevronRight size={15}/></button><span>{counter.length.toLocaleString()} / 30,000 characters</span></div>{reply && <div className="sim-result" role="status">{reply}</div>}{counter.trim() && <div className="excuse-results"><div className="card-title">POTENTIAL THEMES TO VERIFY · {excuseChecks.length}</div>{excuseChecks.length ? excuseChecks.map((item) => <article className="excuse-item" key={item.category}><b>{item.category}</b><p>{item.signal}</p><p><strong>Question to ask:</strong> {item.verify}</p><p><strong>Records to check:</strong> {item.records.join(" · ")}</p></article>) : <p className="empty">No listed theme was detected. Read the response manually and identify its exact factual and contractual basis.</p>}</div>}</div>
     <footer><span>© 2026 ClaimShield AI</span><span>Educational document screening · Not a law firm or legal advice</span></footer></div></section>
   </main>;
 }
