@@ -12,9 +12,10 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 ## Current MVP features
 
 - Responsive legal-fintech dashboard.
-- PDF, DOCX and TXT text extraction (8 MB maximum; PDF limited to 30 pages).
-- Basic file-signature and UTF-8 checks, empty-file checks and extracted-text size limit.
+- PDF, DOCX and TXT text extraction (4 MB maximum per request on this deployment; PDF limited to 30 pages).
+- Basic file-signature and UTF-8 checks, empty-file checks and extracted-text size limits. HTTP security headers are configured; these do not replace authentication, authorization or abuse controls.
 - Deterministic text matching for four reference categories: contract/policy, written communication, financial records and delivery/performance.
+- Evidence-to-claim comparison checks explicitly labelled, like-for-like fields across up to five documents; differences are review leads, not proof.
 - Transparent reference coverage. This is not a legal-strength score, proof of an event, or probability of success.
 - Three editable response drafts: review, notice and escalation.
 - Excuse Buster: flags common response themes (evidence, coverage period, alleged misuse, timing, refund, third-party responsibility and exclusions) and suggests neutral verification questions and records.
@@ -23,7 +24,7 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 
 ## Privacy and security limitations
 
-Uploaded files are processed in memory by the analysis route and are not intentionally persisted by this application. This does not replace a security or privacy audit. The MVP does not include authentication, authorization, rate limiting, malware scanning, OCR, secure long-term storage, retention/deletion controls, audit logging, monitoring, or jurisdiction-specific legal review. Do not upload sensitive client or identity documents to a public deployment until these controls have been designed, implemented and independently reviewed.
+Uploaded files are processed in memory by the analysis route and are not intentionally persisted by this application. This does not replace a security or privacy audit. The MVP does not include authentication, authorization, rate limiting, malware scanning, OCR, secure long-term storage, retention/deletion controls, audit logging, monitoring, or jurisdiction-specific legal review. HTTP security headers and upload limits are only baseline hardening, not a complete production security program. Do not upload sensitive client or identity documents to a public deployment until these controls have been designed, implemented and independently reviewed.
 
 ## Important limitations
 
@@ -31,7 +32,7 @@ The analyzer uses deterministic keyword matching, not an AI model. A detected re
 
 ## Before production
 
-1. Expand automated unit and integration tests, including malicious and malformed document cases.
+1. Expand automated unit and integration tests, including malicious and malformed document cases, and keep CI checks passing on pull requests.
 2. Add authentication, authorization, abuse protection and rate limiting.
 3. Define a privacy policy, lawful processing basis, retention schedule and deletion controls.
 4. Add safe document storage only if required, with encryption and strict access controls.
