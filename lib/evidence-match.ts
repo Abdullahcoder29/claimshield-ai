@@ -13,6 +13,7 @@ export type EvidenceMatchResult = {
 
 type FieldType = EvidenceDifference["type"];
 type FieldValue = { fileName: string; value: string; context: string };
+type ComparedFieldValue = FieldValue & { documentIndex: number };
 type ExtractedField = { type: FieldType; key: string; value: string; context: string };
 type DocumentFields = { documentIndex: number; fileName: string; fields: ExtractedField[] };
 
@@ -77,7 +78,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
     fields: collectFields(doc.fileName, doc.text)
   }));
 
-  const grouped = new Map<string, FieldValue[]>();
+  const grouped = new Map<string, ComparedFieldValue[]>();
   for (const doc of safeDocs) {
     const seen = new Set<string>();
     for (const field of doc.fields) {
@@ -86,7 +87,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
       seen.add(signature);
       const groupKey = field.type + ":" + field.key;
       const entries = grouped.get(groupKey) ?? [];
-      entries.push({ fileName: doc.fileName, value: field.value, context: field.context });
+      entries.push({ documentIndex: doc.documentIndex, fileName: doc.fileName, value: field.value, context: field.context });
       grouped.set(groupKey, entries);
     }
   }
@@ -94,7 +95,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
   const differences: EvidenceDifference[] = [];
   const sharedKeys = new Set<string>();
   for (const [groupKey, entries] of grouped) {
-    const docsWithField = new Set(entries.map((entry) => entry.fileName));
+    const docsWithField = new Set(entries.map((entry) => entry.documentIndex));
     if (docsWithField.size < 2) continue;
     sharedKeys.add(groupKey);
     const distinct = new Set(entries.map((entry) => normalize(entry.value, entries[0] ? (groupKey.split(":")[0] as FieldType) : "reference")));
@@ -105,7 +106,7 @@ export function compareEvidenceDocuments(documents: EvidenceDocument[]): Evidenc
         : type === "date"
           ? "The same event-date field has different values across records. Verify the source record and event chronology."
           : "The same identifier field has different values across records. Verify the reference against the original record.";
-      differences.push({ type, values: entries, note });
+      differences.push({ type, values: entries.map(({ fileName, value, context }) => ({ fileName, value, context })), note });
     }
   }
 
