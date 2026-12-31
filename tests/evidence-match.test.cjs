@@ -17,34 +17,50 @@ function loadTypeScript(relativePath) {
 
 const { compareEvidenceDocuments } = loadTypeScript("lib/evidence-match.ts");
 
-test("flags different amounts found across two documents", () => {
+test("flags different values for the same explicitly labelled amount field", () => {
   const result = compareEvidenceDocuments([
-    { fileName: "invoice.txt", text: "Invoice total: PKR 12,500. Order ABC-1234." },
-    { fileName: "statement.txt", text: "Refund amount: PKR 10,500. Order ABC-1234." }
+    { fileName: "invoice.txt", text: "Amount paid: PKR 12,500. Order number: ABC-1234." },
+    { fileName: "statement.txt", text: "Amount paid: PKR 10,500. Order number: ABC-1234." }
   ]);
   assert.ok(result.differences.some((item) => item.type === "amount"));
   assert.ok(result.sharedAnchors >= 1);
 });
 
-test("flags different dates when both documents contain dates", () => {
+test("flags different values for the same reported-date field", () => {
   const result = compareEvidenceDocuments([
-    { fileName: "first.txt", text: "Complaint received on 2026-03-12." },
-    { fileName: "second.txt", text: "Case opened on 2026-03-15." }
+    { fileName: "first.txt", text: "Reported date: 2026-03-12." },
+    { fileName: "second.txt", text: "Reported date: 2026-03-15." }
   ]);
   assert.ok(result.differences.some((item) => item.type === "date"));
 });
 
-test("does not flag a shared identical amount as a difference", () => {
+test("normalizes PKR and Rs labels for the same amount", () => {
   const result = compareEvidenceDocuments([
-    { fileName: "a.txt", text: "Total PKR 5,000." },
-    { fileName: "b.txt", text: "Paid PKR 5,000." }
+    { fileName: "a.txt", text: "Amount paid: PKR 5,000." },
+    { fileName: "b.txt", text: "Amount paid: Rs. 5,000." }
   ]);
   assert.equal(result.differences.some((item) => item.type === "amount"), false);
 });
 
-test("does not compare anchors that occur in only one document", () => {
+test("does not compare distinct event-date fields", () => {
   const result = compareEvidenceDocuments([
-    { fileName: "a.txt", text: "Invoice PKR 5,000." },
+    { fileName: "a.txt", text: "Reported date: 2026-03-12." },
+    { fileName: "b.txt", text: "Inspection date: 2026-03-15." }
+  ]);
+  assert.equal(result.differences.some((item) => item.type === "date"), false);
+});
+
+test("does not compare different identifier types", () => {
+  const result = compareEvidenceDocuments([
+    { fileName: "a.txt", text: "Order number: ORD-1234." },
+    { fileName: "b.txt", text: "Invoice number: INV-5678." }
+  ]);
+  assert.equal(result.differences.some((item) => item.type === "reference"), false);
+});
+
+test("does not flag a labelled field that occurs in only one document", () => {
+  const result = compareEvidenceDocuments([
+    { fileName: "a.txt", text: "Amount paid: PKR 5,000." },
     { fileName: "b.txt", text: "No amount mentioned." }
   ]);
   assert.equal(result.differences.length, 0);
@@ -53,7 +69,7 @@ test("does not compare anchors that occur in only one document", () => {
 test("limits comparison to five documents and explains limitations", () => {
   const docs = Array.from({ length: 7 }, (_, i) => ({
     fileName: `doc-${i}.txt`,
-    text: `Total PKR ${1000 + i}.`
+    text: `Amount paid: PKR ${1000 + i}.`
   }));
   const result = compareEvidenceDocuments(docs);
   assert.equal(result.documentsReviewed, 5);
