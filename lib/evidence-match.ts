@@ -63,8 +63,10 @@ function collect(text: string): Anchor[] {
   for (const { type, regex } of patterns) {
     regex.lastIndex = 0;
     for (const match of clean.matchAll(regex)) {
-      const value = match[0].trim();
-      const index = match.index ?? 0;
+      const matchedText = match[0];
+      const value = (match.groups?.value ?? matchedText).trim();
+      const matchIndex = match.index ?? 0;
+      const index = matchIndex + matchedText.lastIndexOf(value);
       const beforeValue = clean.slice(Math.max(0, index - 120), index);
       const context = clean.slice(Math.max(0, index - 90), Math.min(clean.length, index + value.length + 65));
       const comparisonKey =
