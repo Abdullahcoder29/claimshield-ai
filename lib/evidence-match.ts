@@ -15,28 +15,28 @@ type FieldType = EvidenceDifference["type"];
 type FieldValue = { fileName: string; value: string; context: string };
 type ExtractedField = { type: FieldType; key: string; value: string; context: string };
 
-const dateValue = String.raw`(\\d{4}-\\d{2}-\\d{2}|\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\s+\\d{1,2},?\\s+\\d{4})`;
-const moneyValue = String.raw`(?:PKR|Rs\\.?|USD|EUR|GBP|\\$|€|£)\\s?\\d[\\d,]*(?:\\.\\d{1,2})?|\\b\\d[\\d,]*(?:\\.\\d{1,2})?\\s?(?:PKR|rupees|USD|EUR|GBP)`;
+const dateValue = String.raw`(\d{4}-\d{2}-\d{2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4})`;
+const moneyValue = String.raw`(?:PKR|Rs\.?|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(?:\.\d{1,2})?|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:PKR|rupees|USD|EUR|GBP)`;
 
 const fieldPatterns: Array<{ type: FieldType; key: string; regex: RegExp }> = [
   // Purchase and invoice dates describe the same transaction-date concept.
-  { type: "date", key: "transaction_date", regex: new RegExp(String.raw`\\b(?:purchase date|invoice date)\\s*[:=-]\\s*${dateValue}`, "gi") },
-  { type: "date", key: "reported_date", regex: new RegExp(String.raw`\\b(?:issue first reported|reported date|claim reported date)\\s*[:=-]\\s*${dateValue}`, "gi") },
-  { type: "date", key: "inspection_date", regex: new RegExp(String.raw`\\b(?:inspection date| inspected on)\\s*[:=-]\\s*${dateValue}`, "gi") },
-  { type: "amount", key: "claim_amount", regex: new RegExp(String.raw`\\b(?:amount paid|total received|amount recorded(?: by [a-z ]+)?|refund amount|claim amount)\\s*[:=-]\\s*${moneyValue}`, "gi") },
-  { type: "reference", key: "claim_reference", regex: /\\bclaim reference\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
-  { type: "reference", key: "order_number", regex: /\\border number\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
-  { type: "reference", key: "invoice_number", regex: /\\binvoice number\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
-  { type: "reference", key: "payment_reference", regex: /\\bpayment reference\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
-  { type: "reference", key: "case_reference", regex: /\\b(?:case number|ticket number|transaction reference)\\s*[:#-]?\\s*([A-Z0-9][A-Z0-9-]{3,})/gi }
+  { type: "date", key: "transaction_date", regex: new RegExp(String.raw`\b(?:purchase date|invoice date)\s*[:=-]\s*${dateValue}`, "gi") },
+  { type: "date", key: "reported_date", regex: new RegExp(String.raw`\b(?:issue first reported|reported date|claim reported date)\s*[:=-]\s*${dateValue}`, "gi") },
+  { type: "date", key: "inspection_date", regex: new RegExp(String.raw`\b(?:inspection date| inspected on)\s*[:=-]\s*${dateValue}`, "gi") },
+  { type: "amount", key: "claim_amount", regex: new RegExp(String.raw`\b(?:amount paid|total received|amount recorded(?: by [a-z ]+)?|refund amount|claim amount)\s*[:=-]\s*${moneyValue}`, "gi") },
+  { type: "reference", key: "claim_reference", regex: /\bclaim reference\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
+  { type: "reference", key: "order_number", regex: /\border number\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
+  { type: "reference", key: "invoice_number", regex: /\binvoice number\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
+  { type: "reference", key: "payment_reference", regex: /\bpayment reference\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi },
+  { type: "reference", key: "case_reference", regex: /\b(?:case number|ticket number|transaction reference)\s*[:#-]?\s*([A-Z0-9][A-Z0-9-]{3,})/gi }
 ];
 
 function normalize(value: string): string {
-  return value.toLowerCase().replace(/[\\s,]/g, "").replace(/^(rs\\.?|pkr|usd|eur|gbp)/, "");
+  return value.toLowerCase().replace(/[\s,]/g, "").replace(/^(rs\.?|pkr|usd|eur|gbp)/, "");
 }
 
 function collectFields(fileName: string, text: string): ExtractedField[] {
-  const clean = text.replace(/\\s+/g, " ").slice(0, 200_000);
+  const clean = text.replace(/\s+/g, " ").slice(0, 200_000);
   const found: ExtractedField[] = [];
   for (const pattern of fieldPatterns) {
     pattern.regex.lastIndex = 0;
