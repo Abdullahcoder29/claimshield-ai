@@ -67,6 +67,7 @@ test("separates purchase, reported-issue and inspection dates and reference kind
   ]);
 
   assert.equal(result.differences.some((item) => item.type === "date"), false);
+  console.log("DEBUG_REFERENCE_DIFFERENCES", JSON.stringify(result.differences.filter((item) => item.type === "reference")));
   assert.equal(result.differences.some((item) => item.type === "reference"), false);
   assert.ok(result.differences.some((item) => item.type === "amount"));
   const amountDifference = result.differences.find((item) => item.type === "amount");
