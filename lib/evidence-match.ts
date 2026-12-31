@@ -24,25 +24,37 @@ const patterns: Array<{ type: Anchor["type"]; regex: RegExp }> = [
   { type: "reference", regex: /\b(?:order|claim|case|ticket|invoice|transaction|reference|ref)(?:\s*(?:no\.?|number|#|id))?\s*[:#-]?\s*[A-Z0-9][A-Z0-9-]{3,}\b/gi }
 ];
 
-function dateComparisonKey(context: string): string {
-  const text = context.toLowerCase();
-  if (/purchase date|date of purchase|invoice date/.test(text)) return "purchase-date";
-  if (/issue first reported|first reported|reported date|complaint date/.test(text)) return "issue-reported-date";
-  if (/inspection date|inspected on/.test(text)) return "inspection-date";
-  if (/delivery date|delivered on/.test(text)) return "delivery-date";
-  if (/warranty (?:start|started|expiry|expiration)|coverage ends/.test(text)) return "warranty-date";
-  return "general-date";
+function nearestLabelKey(beforeValue: string, labels: Array<{ key: string; regex: RegExp }>, fallback: string): string {
+  let nearest: { key: string; index: number } | undefined;
+  for (const label of labels) {
+    label.regex.lastIndex = 0;
+    for (const match of beforeValue.matchAll(label.regex)) {
+      const index = match.index ?? 0;
+      if (!nearest || index > nearest.index) nearest = { key: label.key, index };
+    }
+  }
+  return nearest?.key ?? fallback;
 }
 
-function referenceComparisonKey(context: string): string {
-  const text = context.toLowerCase();
-  if (/claim\s+reference|claim\s+(?:no\.?|number|#|id)/.test(text)) return "claim-reference";
-  if (/order\s+(?:no\.?|number|#|id)/.test(text)) return "order-reference";
-  if (/invoice\s+(?:no\.?|number|#|id)/.test(text)) return "invoice-reference";
-  if (/payment\s+reference|payment\s+(?:no\.?|number|#|id)/.test(text)) return "payment-reference";
-  if (/transaction\s+(?:no\.?|number|#|id)|transaction reference/.test(text)) return "transaction-reference";
-  if (/ticket\s+(?:no\.?|number|#|id)/.test(text)) return "ticket-reference";
-  return "general-reference";
+function dateComparisonKey(beforeValue: string): string {
+  return nearestLabelKey(beforeValue, [
+    { key: "purchase-date", regex: /(?:purchase date|date of purchase|invoice date)/gi },
+    { key: "issue-reported-date", regex: /(?:issue first reported|first reported|reported date|complaint date)/gi },
+    { key: "inspection-date", regex: /(?:inspection date|inspected on)/gi },
+    { key: "delivery-date", regex: /(?:delivery date|delivered on)/gi },
+    { key: "warranty-date", regex: /(?:warranty (?:start|started|expiry|expiration)|coverage ends)/gi }
+  ], "general-date");
+}
+
+function referenceComparisonKey(beforeValue: string): string {
+  return nearestLabelKey(beforeValue, [
+    { key: "claim-reference", regex: /claim\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))/gi },
+    { key: "order-reference", regex: /order\\s+(?:no\\.?|number|#|id)/gi },
+    { key: "invoice-reference", regex: /invoice\\s+(?:no\\.?|number|#|id)/gi },
+    { key: "payment-reference", regex: /payment\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))/gi },
+    { key: "transaction-reference", regex: /transaction\\s+(?:reference|ref(?:erence)?|(?:no\\.?|number|#|id))/gi },
+    { key: "ticket-reference", regex: /ticket\\s+(?:no\\.?|number|#|id)/gi }
+  ], "general-reference");
 }
 
 function collect(text: string): Anchor[] {
@@ -53,10 +65,11 @@ function collect(text: string): Anchor[] {
     for (const match of clean.matchAll(regex)) {
       const value = match[0].trim();
       const index = match.index ?? 0;
+      const beforeValue = clean.slice(Math.max(0, index - 120), index);
       const context = clean.slice(Math.max(0, index - 90), Math.min(clean.length, index + value.length + 65));
       const comparisonKey =
-        type === "date" ? dateComparisonKey(context) :
-        type === "reference" ? referenceComparisonKey(context) :
+        type === "date" ? dateComparisonKey(beforeValue) :
+        type === "reference" ? referenceComparisonKey(beforeValue) :
         "all-amounts";
       found.push({ type, value, context, comparisonKey });
       if (found.length >= 500) return found;
