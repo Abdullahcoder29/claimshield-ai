@@ -32,6 +32,48 @@ test("flags multiple distinct response themes", () => {
   ]);
 });
 
+test("detects all supported response categories", () => {
+  const examples = [
+    ["Insufficient evidence", "We cannot verify the order."],
+    ["Outside coverage period", "This is outside the warranty period."],
+    ["Misuse or customer damage", "The report indicates accidental damage."],
+    ["Delay or missed deadline", "Your notification was received too late."],
+    ["Refund or adjustment already issued", "Your refund has already been issued."],
+    ["Third-party responsibility", "The manufacturer is responsible for this matter."],
+    ["Terms or exclusion relied upon", "This item is not covered under the policy."],
+    ["No fault found", "No fault was found during inspection."],
+    ["Repair or replacement offered", "A replacement will be sent."],
+    ["Claim rejected or closed", "Your claim has been rejected."]
+  ];
+
+  for (const [expectedCategory, text] of examples) {
+    const result = reviewExcuses(text);
+    assert.ok(
+      result.some((item) => item.category === expectedCategory),
+      `Expected category "${expectedCategory}" for: ${text}`
+    );
+  }
+});
+
+test("each detected theme includes a verification question and records", () => {
+  const result = reviewExcuses(
+    "No evidence was provided. The claim has been rejected and no fault was found."
+  );
+  assert.ok(result.length >= 3);
+  for (const item of result) {
+    assert.ok(item.verify.length > 20);
+    assert.ok(Array.isArray(item.records) && item.records.length >= 2);
+    assert.ok(item.signal.length > 10);
+  }
+});
+
+test("does not treat unrelated text as a detected excuse", () => {
+  assert.deepEqual(
+    reviewExcuses("Thank you for contacting our team. We will respond shortly."),
+    []
+  );
+});
+
 test("returns no flags for empty input", () => {
   assert.deepEqual(reviewExcuses("   "), []);
 });
