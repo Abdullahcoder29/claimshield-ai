@@ -90,11 +90,11 @@ test("does not treat different currencies as equal amounts", () => {
   assert.ok(result.differences.some((item) => item.type === "amount"));
 });
 
-test("does not merge records with duplicate filenames", () => {
+test("compares separate documents even when their filenames are identical", () => {
   const result = compareEvidenceDocuments([
     { fileName: "scan.txt", text: "Amount paid: PKR 5,000." },
-    { fileName: "scan.txt", text: "Amount paid: PKR 5,000." }
+    { fileName: "scan.txt", text: "Amount paid: PKR 4,000." }
   ]);
   assert.equal(result.documentsReviewed, 2);
-  assert.equal(result.differences.length, 0);
+  assert.ok(result.differences.some((item) => item.type === "amount"));
 });
