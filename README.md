@@ -17,7 +17,8 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 - Deterministic text matching for four reference categories: contract/policy, written communication, financial records and delivery/performance.
 - Transparent reference coverage. This is not a legal-strength score, proof of an event, or probability of success.
 - Three editable response drafts: review, notice and escalation.
-- Basic counter-argument review checklist based on keyword matches.
+- Excuse Buster: flags common response themes (evidence, coverage period, alleged misuse, timing, refund, third-party responsibility and exclusions) and suggests neutral verification questions and records.
+- Counter-argument review checklist remains a limited keyword/topic aid; it does not decide legal merits.
 - Export screening results as TXT or use the browser's Print / Save PDF function.
 
 ## Privacy and security limitations
@@ -30,7 +31,7 @@ The analyzer uses deterministic keyword matching, not an AI model. A detected re
 
 ## Before production
 
-1. Add automated unit and integration tests, including malicious and malformed document cases.
+1. Expand automated unit and integration tests, including malicious and malformed document cases.
 2. Add authentication, authorization, abuse protection and rate limiting.
 3. Define a privacy policy, lawful processing basis, retention schedule and deletion controls.
 4. Add safe document storage only if required, with encryption and strict access controls.
