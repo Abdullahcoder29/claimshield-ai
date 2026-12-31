@@ -26,10 +26,10 @@ test("flags different amounts found across two documents", () => {
   assert.ok(result.sharedAnchors >= 1);
 });
 
-test("flags different dates when both documents contain dates", () => {
+test("flags different dates when both documents contain dates without event labels", () => {
   const result = compareEvidenceDocuments([
-    { fileName: "first.txt", text: "Complaint received on 2026-03-12." },
-    { fileName: "second.txt", text: "Case opened on 2026-03-15." }
+    { fileName: "first.txt", text: "Date: 2026-03-12." },
+    { fileName: "second.txt", text: "Date: 2026-03-15." }
   ]);
   assert.ok(result.differences.some((item) => item.type === "date"));
 });
@@ -48,6 +48,30 @@ test("does not compare anchors that occur in only one document", () => {
     { fileName: "b.txt", text: "No amount mentioned." }
   ]);
   assert.equal(result.differences.length, 0);
+});
+
+test("separates purchase, reported-issue and inspection dates and reference kinds", () => {
+  const result = compareEvidenceDocuments([
+    {
+      fileName: "claim.txt",
+      text: "Claim reference: CLM-2026-1042. Order number: ORD-2026-7781. Purchase date: 2026-11-01. Amount paid: PKR 45,000. Issue first reported: 2026-12-10."
+    },
+    {
+      fileName: "invoice.txt",
+      text: "Invoice number: INV-2026-3308. Order number: ORD-2026-7781. Invoice date: 2026-11-01. Total received: PKR 45,000. Payment reference: PAY-2026-9912."
+    },
+    {
+      fileName: "company-response.txt",
+      text: "Claim reference: CLM-2026-1042. Order number: ORD-2026-7781. Inspection date: 2026-12-15. Amount recorded by service desk: PKR 42,000."
+    }
+  ]);
+
+  assert.equal(result.differences.some((item) => item.type === "date"), false);
+  assert.equal(result.differences.some((item) => item.type === "reference"), false);
+  assert.ok(result.differences.some((item) => item.type === "amount"));
+  const amountDifference = result.differences.find((item) => item.type === "amount");
+  assert.ok(amountDifference.values.some((item) => item.value.includes("45,000")));
+  assert.ok(amountDifference.values.some((item) => item.value.includes("42,000")));
 });
 
 test("limits comparison to five documents and explains limitations", () => {
