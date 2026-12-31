@@ -64,7 +64,7 @@ function collect(text: string): Anchor[] {
     regex.lastIndex = 0;
     for (const match of clean.matchAll(regex)) {
       const matchedText = match[0];
-      const value = (match.groups?.value ?? matchedText).trim();
+      const value = (matchedText.match(/[A-Z0-9][A-Z0-9-]{3,}$/i)?.[0] ?? matchedText).trim();
       const matchIndex = match.index ?? 0;
       const index = matchIndex + matchedText.lastIndexOf(value);
       const beforeValue = clean.slice(Math.max(0, index - 120), index);
