@@ -21,7 +21,7 @@ type Anchor = {
 const patterns: Array<{ type: Anchor["type"]; regex: RegExp }> = [
   { type: "date", regex: /\b(?:\d{4}-\d{2}-\d{2}|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}|(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{1,2},?\s+\d{4})\b/gi },
   { type: "amount", regex: /\b(?:PKR|Rs\.?|USD|EUR|GBP|\$|€|£)\s?\d[\d,]*(?:\.\d{1,2})?\b|\b\d[\d,]*(?:\.\d{1,2})?\s?(?:PKR|rupees|USD|EUR|GBP)\b/gi },
-  { type: "reference", regex: /\b(?:order|claim|case|ticket|invoice|transaction|payment|reference|ref)(?:\s*(?:no\.?|number|#|id))?\s*[:#-]?\s*(?<value>[A-Z0-9][A-Z0-9-]{3,})\b/gi }
+  { type: "reference", regex: /\b(?:order|claim|case|ticket|invoice|transaction|payment|reference|ref)(?:\s*(?:no\.?|number|#|id))?\s*[:#-]?\s*[A-Z0-9][A-Z0-9-]{3,})\b/gi }
 ];
 
 function nearestLabelKey(beforeValue: string, labels: Array<{ key: string; regex: RegExp }>, fallback: string): string {
