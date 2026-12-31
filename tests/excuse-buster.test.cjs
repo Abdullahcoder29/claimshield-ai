@@ -2,7 +2,6 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const vm = require("node:vm");
 const ts = require("typescript");
 
 function loadTypeScript(relativePath) {
@@ -12,7 +11,7 @@ function loadTypeScript(relativePath) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
   }).outputText;
   const module = { exports: {} };
-  vm.runInNewContext(compiled, { module, exports: module.exports, RegExp, Object, String, Array });
+  new Function("module", "exports", compiled)(module, module.exports);
   return module.exports;
 }
 
