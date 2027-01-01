@@ -11,9 +11,11 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 
 ## Current MVP features
 
-- Responsive legal-fintech dashboard.
+- Responsive dashboard with Supabase sign-in and sign-up.
+- Authenticated workspace pages and API routes; unauthenticated API requests are rejected.
+- Cookie-authenticated API mutations include same-origin checks; baseline security headers are applied.
 - PDF, DOCX and TXT text extraction (4 MB maximum per request on this deployment; PDF limited to 30 pages).
-- Basic file-signature and UTF-8 checks, empty-file checks and extracted-text size limits. HTTP security headers are configured; these do not replace authentication, authorization or abuse controls.
+- Basic file-signature and UTF-8 checks, empty-file checks and extracted-text size limits.
 - Deterministic text matching for four reference categories: contract/policy, written communication, financial records and delivery/performance.
 - Evidence-to-claim comparison checks explicitly labelled, like-for-like fields across up to five documents; differences are review leads, not proof.
 - Transparent reference coverage. This is not a legal-strength score, proof of an event, or probability of success.
@@ -21,23 +23,28 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 - Excuse Buster: flags common response themes (evidence, coverage period, alleged misuse, timing, refund, third-party responsibility and exclusions) and suggests neutral verification questions and records.
 - Counter-argument review checklist remains a limited keyword/topic aid; it does not decide legal merits.
 - Export screening results as TXT or use the browser's Print / Save PDF function.
+- A [Privacy & Data Handling transparency notice](/privacy) explains current MVP behaviour and limitations.
 
-## Privacy and security limitations
+## Privacy and security status
 
-A user-facing [Privacy & Data Handling transparency notice](/privacy) is available in the app. It describes current MVP behaviour and limitations; it is not a complete privacy policy and does not replace the controls listed below.
+Supabase authentication protects the workspace and analysis APIs. The current middleware rejects unauthenticated API requests and checks the origin of cookie-authenticated API mutations. These controls are a baseline and do not constitute a complete security program.
 
-Uploaded files are processed in memory by the analysis route and are not intentionally persisted by this application. This does not replace a security or privacy audit. The MVP does not include authentication, authorization, rate limiting, malware scanning, OCR, secure long-term storage, retention/deletion controls, audit logging, monitoring, or jurisdiction-specific legal review. HTTP security headers and upload limits are only baseline hardening, not a complete production security program. Do not upload sensitive client or identity documents to a public deployment until these controls have been designed, implemented and independently reviewed.
+Uploaded files are processed in request memory by the analysis routes and are not intentionally persisted by this application as user documents. The MVP does not include an in-app document library or document-history feature. This does not guarantee that hosting, authentication or infrastructure providers retain no operational metadata.
+
+Per-user API rate limiting is being prepared as a separate Supabase migration and must not be considered active until that migration has been applied and verified in the intended Supabase project. The MVP also does not currently provide malware scanning, OCR, secure long-term document storage, user-facing retention/deletion controls for uploaded files, audit logging, comprehensive monitoring, or independently audited security.
+
+Until a complete privacy policy, retention schedule, provider review and security assessment are published, do not upload identity documents, bank or payment credentials, medical records, passwords, or confidential third-party information. Remove unnecessary personal details before using the screening tools.
 
 ## Important limitations
 
 The analyzer uses deterministic keyword matching, not an AI model. A detected reference does not prove the underlying fact. A missing reference does not prove that evidence does not exist elsewhere. The counter-argument checklist does not assess legal merits. Generated correspondence is a general template and must be checked against the actual facts, contract, deadlines and local law.
 
-## Before production
+## Before public launch
 
-1. Expand automated unit and integration tests, including malicious and malformed document cases, and keep CI checks passing on pull requests.
-2. Add authentication, authorization, abuse protection and rate limiting.
-3. Define a privacy policy, lawful processing basis, retention schedule and deletion controls.
-4. Add safe document storage only if required, with encryption and strict access controls.
-5. Review PDF/DOCX parser security and dependency advisories.
-6. Obtain jurisdiction-specific legal review of templates and product claims.
-7. Add monitoring, backups, incident response and deployment hardening.
+1. Apply and verify the per-user Supabase API rate-limit migration before enabling the protected API changes.
+2. Expand automated unit and integration tests, including malicious and malformed document cases, and keep CI checks passing on pull requests.
+3. Define a complete privacy policy, lawful processing basis, retention schedule and deletion controls.
+4. Review PDF/DOCX parser security and dependency advisories.
+5. Obtain jurisdiction-specific legal review of templates and product claims.
+6. Add monitoring, backups, incident response and deployment hardening.
+7. Complete a production security and privacy review before inviting broad public use.
