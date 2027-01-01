@@ -240,6 +240,6 @@ export default function Home() {
       {compareError && <div className="error" role="alert">{compareError}</div>}
       {compareResult && <div className="excuse-results"><div className="card-title">COMPARISON RESULT · {compareResult.documentsReviewed} DOCUMENTS · {compareResult.differences.length} DIFFERENCES</div><p>{compareResult.sharedAnchors} shared labelled fields detected.</p>{compareResult.differences.length ? compareResult.differences.map((item, index) => <article className="excuse-item" key={item.type + index}><b>{item.type.toUpperCase()} DIFFERENCE</b><p>{item.note}</p>{item.values.map((value, valueIndex) => <p key={value.fileName + valueIndex}><strong>{value.fileName}:</strong> {value.value} — {value.context}</p>)}</article>) : <p className="empty">No cross-document differences were detected by the supported text patterns.</p>}<div className="summary-box">{compareResult.limitations.map((item) => <p key={item}>{item}</p>)}</div></div>}
     </div>
-    <footer><span>© 2026 ClaimShield AI</span><span>Educational document screening · Not a law firm or legal advice</span></footer></div></section>
+    <footer><span>© 2026 ClaimShield AI</span><span>Educational document screening · Not a law firm or legal advice</span><Link href="/privacy" className="underline underline-offset-4">Privacy & data handling</Link></footer></div></section>
   </main>;
 }
