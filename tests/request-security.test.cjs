@@ -8,9 +8,9 @@ const source = fs.readFileSync(path.join(__dirname, "..", "lib/request-security.
 const compiled = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }
 }).outputText;
-const module = { exports: {} };
-new Function("module", "exports", compiled)(module, module.exports);
-const { isAllowedMutationOrigin } = module.exports;
+const loadedModule = { exports: {} };
+new Function("module", "exports", compiled)(loadedModule, loadedModule.exports);
+const { isAllowedMutationOrigin } = loadedModule.exports;
 
 test("allows same-origin browser mutations", () => {
   assert.equal(isAllowedMutationOrigin("https://claimshield.example", "same-origin", "https://claimshield.example"), true);
