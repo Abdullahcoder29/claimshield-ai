@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import { analyzeText } from "@/lib/analyze";
+import { checkApiRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -14,6 +15,13 @@ function hasBytes(buffer: Buffer, expected: number[]) {
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = await checkApiRateLimit("analyze");
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: rateLimit.reason === "limited" ? "Too many analysis requests. Please wait one minute and try again." : "Request protection is temporarily unavailable. Please try again shortly." },
+      { status: rateLimit.reason === "limited" ? 429 : 503, headers: { "Cache-Control": "no-store", ...(rateLimit.reason === "limited" ? { "Retry-After": "60" } : {}) } }
+    );
+  }
   try {
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > MAX_REQUEST_BYTES) {

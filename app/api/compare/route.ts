@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import { compareEvidenceDocuments } from "@/lib/evidence-match";
+import { checkApiRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 const MAX_FILES = 5;
@@ -46,6 +47,13 @@ async function extract(file: File): Promise<{ fileName: string; text: string }> 
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimit = await checkApiRateLimit("compare");
+  if (!rateLimit.allowed) {
+    return NextResponse.json(
+      { error: rateLimit.reason === "limited" ? "Too many comparison requests. Please wait one minute and try again." : "Request protection is temporarily unavailable. Please try again shortly." },
+      { status: rateLimit.reason === "limited" ? 429 : 503, headers: { "Cache-Control": "no-store", ...(rateLimit.reason === "limited" ? { "Retry-After": "60" } : {}) } }
+    );
+  }
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_REQUEST_BYTES) {
     return NextResponse.json({ error: "Comparison request is too large. The combined upload must be no larger than 4 MB on this deployment." }, {
