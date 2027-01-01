@@ -19,6 +19,32 @@ type Analysis = {
   disclaimer: string;
 };
 
+
+const MAX_UPLOAD_BYTES = 4 * 1024 * 1024;
+
+async function readApiResponse(response: Response): Promise<Record<string, unknown>> {
+  const raw = await response.text();
+  let payload: Record<string, unknown> = {};
+  try {
+    payload = raw ? JSON.parse(raw) as Record<string, unknown> : {};
+  } catch {
+    // Hosting platforms may return plain-text errors before the API route runs.
+  }
+
+  if (!response.ok) {
+    const apiMessage = typeof payload.error === "string" ? payload.error : "";
+    const fallback = response.status === 413
+      ? "Upload too large. This deployment accepts a maximum request of 4 MB. Choose a smaller file or fewer documents."
+      : raw.trim().slice(0, 180) || `Request failed (HTTP ${response.status}).`;
+    throw new Error(apiMessage || fallback);
+  }
+
+  if (!raw || Object.keys(payload).length === 0) {
+    throw new Error("The server returned an unreadable response. Please try again.");
+  }
+  return payload;
+}
+
 const stages = ["Review", "Notice", "Escalation"] as const;
 type Stage = typeof stages[number];
 const stageLetters: Record<Stage, string> = {
@@ -98,6 +124,11 @@ export default function Home() {
 
   const scan = async (file?: File) => {
     if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setError("This deployment accepts files up to 4 MB. Choose a smaller PDF, DOCX or TXT file.");
+      if (inputRef.current) inputRef.current.value = "";
+      return;
+    }
     setError("");
     setBusy(true);
     setAnalysis(null);
@@ -105,8 +136,7 @@ export default function Home() {
     data.append("file", file);
     try {
       const res = await fetch("/api/analyze", { method: "POST", body: data });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error || "Analysis failed");
+      const json = await readApiResponse(res);
       setAnalysis(json.analysis as Analysis);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not analyze file.");
@@ -121,6 +151,11 @@ export default function Home() {
       setCompareError("Choose at least two documents to compare.");
       return;
     }
+    const combinedBytes = compareFiles.reduce((total, file) => total + file.size, 0);
+    if (combinedBytes > MAX_UPLOAD_BYTES) {
+      setCompareError("The combined files must total no more than 4 MB on this deployment. Remove a file or choose smaller documents.");
+      return;
+    }
     setCompareBusy(true);
     setCompareError("");
     setCompareResult(null);
@@ -128,8 +163,7 @@ export default function Home() {
     compareFiles.forEach((file) => form.append("files", file));
     try {
       const response = await fetch("/api/compare", { method: "POST", body: form });
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error || "Comparison failed.");
+      const json = await readApiResponse(response);
       setCompareResult(json.result as EvidenceMatchResult);
     } catch (error) {
       setCompareError(error instanceof Error ? error.message : "Could not compare documents.");
@@ -176,10 +210,10 @@ export default function Home() {
     <aside className="sidebar"><div className="brand"><span className="brand-mark"><ShieldCheck size={22}/></span><span>ClaimShield<span className="brand-ai"> AI</span></span></div><div className="nav-label">WORKSPACE</div><a className="nav active" href="#overview"><Scale size={17}/> Claim overview</a><a className="nav" href="#documents"><FileText size={17}/> Document review</a><a className="nav" href="#escalation"><MessageSquareText size={17}/> Response builder</a><div className="side-bottom"><div className="secure"><ShieldCheck size={17}/><div><b>Private workspace</b><small>Files processed for review</small></div></div><small>CLAIM INTELLIGENCE · MVP</small></div></aside>
     <section className="main-area"><header className="topbar"><div><span className="crumb">Workspace</span><ChevronRight size={14}/><b>Claim overview</b></div><span className="demo-pill"><span/> DEMO WORKSPACE</span></header>
     <div className="content" id="overview"><div className="hero"><div><div className="eyebrow"><Sparkles size={14}/> DOCUMENT INTELLIGENCE</div><h1>Make every claim<br/><em>evidence-led.</em></h1><p>Review documents, surface evidence gaps and prepare a clearer next step — all in one workspace.</p></div><div className="hero-art"><div className="art-ring ring-one"/><div className="art-ring ring-two"/><div className="art-shield"><ShieldCheck size={54}/></div><span className="float-tag tag-a"><CheckCircle2 size={14}/> Evidence mapped</span><span className="float-tag tag-b"><ScanSearch size={14}/> Review ready</span></div></div>
-    <div className="section-head" id="documents"><div><span className="eyebrow">01 / DOCUMENT REVIEW</span><h2>Start with your evidence</h2><p>Upload one PDF, DOCX or TXT document (max 8 MB).</p></div><button className="text-button" onClick={() => { setAnalysis(sample); setError(""); }}>Load sample review <ChevronRight size={15}/></button></div>
+    <div className="section-head" id="documents"><div><span className="eyebrow">01 / DOCUMENT REVIEW</span><h2>Start with your evidence</h2><p>Upload one PDF, DOCX or TXT document (max 4 MB).</p></div><button className="text-button" onClick={() => { setAnalysis(sample); setError(""); }}>Load sample review <ChevronRight size={15}/></button></div>
     <div className={"upload panel " + (drag ? "dragging" : "")} onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); void scan(e.dataTransfer.files[0]); }}>
       <input ref={inputRef} type="file" accept=".pdf,.docx,.txt,application/pdf" hidden onChange={(e) => void scan(e.target.files?.[0])}/>
-      <div className="upload-icon"><UploadCloud size={25}/></div><h3>{busy ? "Reviewing document…" : "Drop your document here"}</h3><p>{busy ? "Extracting text and checking for review signals" : "or choose a file from your device"}</p><button className="primary" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? "Processing…" : "Choose document"} <ChevronRight size={16}/></button><small>PDF · DOCX · TXT &nbsp; / &nbsp; 8 MB MAX</small>
+      <div className="upload-icon"><UploadCloud size={25}/></div><h3>{busy ? "Reviewing document…" : "Drop your document here"}</h3><p>{busy ? "Extracting text and checking for review signals" : "or choose a file from your device"}</p><button className="primary" disabled={busy} onClick={() => inputRef.current?.click()}>{busy ? "Processing…" : "Choose document"} <ChevronRight size={16}/></button><small>PDF · DOCX · TXT &nbsp; / &nbsp; 4 MB MAX</small>
       {busy && <div className="progress"><span/></div>}
     </div>
     {error && <div className="error" role="alert"><AlertTriangle size={17}/>{error}<button onClick={() => setError("")} aria-label="Dismiss error"><X size={15}/></button></div>}
@@ -194,8 +228,14 @@ export default function Home() {
     <div className="panel simulator"><div className="sim-head"><div className="tip-icon"><MessageSquareText size={19}/></div><div><h3>Excuse Buster · response review</h3><p>Paste the other party’s explanation. The tool flags common response themes and gives you neutral questions and records to verify. A match is not proof that the explanation is wrong.</p></div></div><textarea value={counter} onChange={(e) => { setCounter(e.target.value); setReply(""); }} rows={4} maxLength={30000} placeholder="Paste the response, for example: “The warranty has expired and the issue was reported too late…”"/><div className="actions"><button className="outline" onClick={() => setReply(counter.trim() ? counterReview.summary : "Paste a response first.")}>Review response <ChevronRight size={15}/></button><span>{counter.length.toLocaleString()} / 30,000 characters</span></div>{reply && <div className="sim-result" role="status">{reply}</div>}{counter.trim() && <><div className="excuse-results"><div className="card-title">COUNTER-ARGUMENT REVIEW · {counterReview.checks.length} TOPICS</div><p>{counterReview.summary}</p>{counterReview.checks.map((item) => <article className="excuse-item" key={item.topic}><b>{item.topic}</b><p>Matched wording: “{item.matchedPhrase}”</p><p><strong>Question to verify:</strong> {item.question}</p><p><strong>Records to check:</strong> {item.records.join(" · ")}</p></article>)}<p className="empty">{counterReview.limitation}</p></div><div className="excuse-results"><div className="card-title">EXCUSE BUSTER THEMES · {excuseChecks.length}</div>{excuseChecks.length ? excuseChecks.map((item) => <article className="excuse-item" key={item.category}><b>{item.category}</b><p>{item.signal}</p><p><strong>Question to ask:</strong> {item.verify}</p><p><strong>Records to check:</strong> {item.records.join(" · ")}</p></article>) : <p className="empty">No listed theme was detected. Read the response manually and identify its exact factual and contractual basis.</p>}</div></>}</div>
     <div className="panel simulator">
       <div className="sim-head"><div className="tip-icon"><ScanSearch size={19}/></div><div><h3>Evidence-to-Claim Matching</h3><p>Compare dates, amounts and reference numbers across 2–5 records. Differences are review leads, not proof of an error.</p></div></div>
-      <input type="file" multiple accept=".pdf,.docx,.txt,application/pdf" onChange={(event) => { setCompareFiles(Array.from(event.target.files ?? []).slice(0, 5)); setCompareResult(null); setCompareError(""); }} />
-      <div className="actions"><span>{compareFiles.length} / 5 documents selected · PDF, DOCX, TXT · 8 MB each</span><button className="primary" disabled={compareBusy || compareFiles.length < 2} onClick={() => void compareDocuments()}>{compareBusy ? "Comparing…" : "Compare documents"} <ChevronRight size={15}/></button></div>
+      <input type="file" multiple accept=".pdf,.docx,.txt,application/pdf" onChange={(event) => {
+        const files = Array.from(event.target.files ?? []).slice(0, 5);
+        setCompareFiles(files);
+        setCompareResult(null);
+        const total = files.reduce((sum, file) => sum + file.size, 0);
+        setCompareError(total > MAX_UPLOAD_BYTES ? "Selected files total more than 4 MB. Choose fewer or smaller documents." : "");
+      }} />
+      <div className="actions"><span>{compareFiles.length} / 5 documents selected · PDF, DOCX, TXT · 4 MB total per comparison</span><button className="primary" disabled={compareBusy || compareFiles.length < 2} onClick={() => void compareDocuments()}>{compareBusy ? "Comparing…" : "Compare documents"} <ChevronRight size={15}/></button></div>
       {compareError && <div className="error" role="alert">{compareError}</div>}
       {compareResult && <div className="excuse-results"><div className="card-title">COMPARISON RESULT · {compareResult.documentsReviewed} DOCUMENTS · {compareResult.differences.length} DIFFERENCES</div><p>{compareResult.sharedAnchors} shared reference categories detected.</p>{compareResult.differences.length ? compareResult.differences.map((item, index) => <article className="excuse-item" key={item.type + index}><b>{item.type.toUpperCase()} DIFFERENCE</b><p>{item.note}</p>{item.values.map((value, valueIndex) => <p key={value.fileName + valueIndex}><strong>{value.fileName}:</strong> {value.value} — {value.context}</p>)}</article>) : <p className="empty">No cross-document differences were detected by the supported text patterns.</p>}<div className="summary-box">{compareResult.limitations.map((item) => <p key={item}>{item}</p>)}</div></div>}
     </div>

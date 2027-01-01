@@ -5,7 +5,8 @@ import { compareEvidenceDocuments } from "@/lib/evidence-match";
 
 export const runtime = "nodejs";
 const MAX_FILES = 5;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const MAX_PDF_PAGES = 30;
 const MAX_EXTRACTED_CHARACTERS = 200_000;
 
@@ -14,8 +15,8 @@ function hasBytes(buffer: Buffer, expected: number[]) {
 }
 
 async function extract(file: File): Promise<{ fileName: string; text: string }> {
-  if (file.size === 0 || file.size > MAX_BYTES) throw new Error("Each file must be non-empty and no larger than 8 MB.");
-  const fileName = file.name.split(/[\\/]/).pop()?.slice(0, 120) || "uploaded-document";
+  if (file.size === 0 || file.size > MAX_BYTES) throw new Error("Each file must be non-empty and no larger than 4 MB.");
+  const fileName = file.name.split(/[\\\\/]/).pop()?.slice(0, 120) || "uploaded-document";
   const extension = fileName.toLowerCase().split(".").pop();
   if (!extension || !["pdf", "docx", "txt"].includes(extension)) throw new Error("Only PDF, DOCX and TXT files are supported.");
   const buffer = Buffer.from(await file.arrayBuffer());
@@ -45,6 +46,14 @@ async function extract(file: File): Promise<{ fileName: string; text: string }> 
 }
 
 export async function POST(request: NextRequest) {
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ error: "Comparison request is too large. The combined upload must be no larger than 4 MB on this deployment." }, {
+      status: 413,
+      headers: { "Cache-Control": "no-store" }
+    });
+  }
+
   try {
     const form = await request.formData();
     const files = form.getAll("files").filter((value): value is File => value instanceof File);

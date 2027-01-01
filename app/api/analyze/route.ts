@@ -4,7 +4,8 @@ import mammoth from "mammoth";
 import { analyzeText } from "@/lib/analyze";
 
 export const runtime = "nodejs";
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 4 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
 const MAX_PDF_PAGES = 30;
 const MAX_EXTRACTED_CHARACTERS = 200_000;
 
@@ -14,13 +15,21 @@ function hasBytes(buffer: Buffer, expected: number[]) {
 
 export async function POST(request: NextRequest) {
   try {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > MAX_REQUEST_BYTES) {
+      return NextResponse.json({ error: "Request is too large. Upload one file no larger than 4 MB." }, {
+        status: 413,
+        headers: { "Cache-Control": "no-store" }
+      });
+    }
+
     const form = await request.formData();
     const file = form.get("file");
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "Please upload one PDF, DOCX or TXT file." }, { status: 400 });
     }
     if (file.size === 0 || file.size > MAX_BYTES) {
-      return NextResponse.json({ error: "File must be non-empty and no larger than 8 MB." }, { status: 413 });
+      return NextResponse.json({ error: "File must be non-empty and no larger than 4 MB." }, { status: 413 });
     }
 
     const safeName = file.name.split(/[\\/]/).pop()?.slice(0, 120) || "uploaded-document";
@@ -69,6 +78,9 @@ export async function POST(request: NextRequest) {
       headers: { "Cache-Control": "no-store" }
     });
   } catch {
-    return NextResponse.json({ error: "The document could not be processed. Check the file and try again." }, { status: 400 });
+    return NextResponse.json({ error: "The document could not be processed. Check the file and try again." }, {
+      status: 400,
+      headers: { "Cache-Control": "no-store" }
+    });
   }
 }
