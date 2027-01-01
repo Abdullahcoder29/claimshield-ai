@@ -5,7 +5,7 @@ import { analyzeText } from "@/lib/analyze";
 
 export const runtime = "nodejs";
 const MAX_BYTES = 4 * 1024 * 1024;
-const MAX_REQUEST_BYTES = 4 * 1024 * 1024;
+const MAX_REQUEST_BYTES = 4 * 1024 * 1024 + 64 * 1024;
 const MAX_PDF_PAGES = 30;
 const MAX_EXTRACTED_CHARACTERS = 200_000;
 

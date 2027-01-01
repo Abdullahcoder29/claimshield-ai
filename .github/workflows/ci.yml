@@ -1,9 +1,9 @@
 name: Verify ClaimShield AI
 on:
   push:
-    branches: [main, 'hardening/**']
+    branches: [main, 'hardening/**', 'feat/**']
   pull_request:
-    branches: [main]
+    branches: [main, 'hardening/**']
 jobs:
   build:
     runs-on: ubuntu-latest
