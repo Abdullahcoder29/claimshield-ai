@@ -30,9 +30,11 @@ export default function LoginPage() {
           options: { emailRedirectTo: `${window.location.origin}/auth/callback` }
         });
         if (error) throw error;
-        setMessage(data.session
-          ? "Account created. Opening your workspace…"
-          : "Account created. Check your email to confirm your address, then sign in.");
+        if (data.session) {
+          window.location.assign("/");
+          return;
+        }
+        setMessage("Account created. Check your email to confirm your address, then sign in.");
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Authentication failed. Please try again.");
