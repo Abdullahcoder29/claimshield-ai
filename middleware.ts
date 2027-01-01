@@ -36,6 +36,9 @@ export async function middleware(request: NextRequest) {
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
+    if (pathname.startsWith("/api/")) {
+      return secure(NextResponse.json({ error: "Authentication service is not configured." }, { status: 503 }));
+    }
     if (pathname === "/login" || pathname.startsWith("/auth/")) return secure(response);
     return secure(NextResponse.redirect(new URL("/login?error=configuration", request.url)));
   }
@@ -55,6 +58,9 @@ export async function middleware(request: NextRequest) {
   const isLogin = pathname === "/login";
   const isAuthRoute = pathname.startsWith("/auth/");
 
+  if (!user && pathname.startsWith("/api/")) {
+    return secure(NextResponse.json({ error: "Please sign in to use this workspace." }, { status: 401 }));
+  }
   if (!user && !isLogin && !isAuthRoute) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
