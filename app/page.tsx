@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useMemo, useRef, useState } from "react";
 import { reviewExcuses } from "@/lib/excuse-buster";
 import { reviewCounterArgument } from "@/lib/counter-argument";
