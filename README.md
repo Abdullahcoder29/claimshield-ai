@@ -24,6 +24,8 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 
 ## Privacy and security limitations
 
+A user-facing [Privacy & Data Handling transparency notice](/privacy) is available in the app. It describes current MVP behaviour and limitations; it is not a complete privacy policy and does not replace the controls listed below.
+
 Uploaded files are processed in memory by the analysis route and are not intentionally persisted by this application. This does not replace a security or privacy audit. The MVP does not include authentication, authorization, rate limiting, malware scanning, OCR, secure long-term storage, retention/deletion controls, audit logging, monitoring, or jurisdiction-specific legal review. HTTP security headers and upload limits are only baseline hardening, not a complete production security program. Do not upload sensitive client or identity documents to a public deployment until these controls have been designed, implemented and independently reviewed.
 
 ## Important limitations
