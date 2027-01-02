@@ -39,7 +39,7 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return secure(NextResponse.json({ error: "Authentication service is not configured." }, { status: 503 }));
     }
-    if (pathname === "/login" || pathname.startsWith("/auth/")) return secure(response);
+    if (pathname === "/login" || pathname === "/privacy" || pathname.startsWith("/auth/")) return secure(response);
     return secure(NextResponse.redirect(new URL("/login?error=configuration", request.url)));
   }
 
@@ -57,11 +57,12 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   const isLogin = pathname === "/login";
   const isAuthRoute = pathname.startsWith("/auth/");
+  const isPublicPage = pathname === "/privacy";
 
   if (!user && pathname.startsWith("/api/")) {
     return secure(NextResponse.json({ error: "Please sign in to use this workspace." }, { status: 401 }));
   }
-  if (!user && !isLogin && !isAuthRoute) {
+  if (!user && !isLogin && !isAuthRoute && !isPublicPage) {
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set("next", pathname + request.nextUrl.search);
     return secure(NextResponse.redirect(loginUrl));
