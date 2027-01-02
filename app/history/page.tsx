@@ -18,6 +18,7 @@ export default function ReviewHistoryPage() {
       .finally(() => setBusy(false));
   }, []);
   async function remove(id: string) {
+    if (!window.confirm("Delete this saved review? This action cannot be undone.")) return;
     setDeleting(id); setError("");
     try {
       const r = await fetch("/api/history?id=" + encodeURIComponent(id), { method: "DELETE" });
