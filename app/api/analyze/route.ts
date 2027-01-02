@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "File must be non-empty and no larger than 4 MB." }, { status: 413 });
     }
 
-    const safeName = file.name.split(/[\\/]/).pop()?.slice(0, 120) || "uploaded-document";
+    const safeName = file.name.split(/[\\\\/]/).pop()?.slice(0, 120) || "uploaded-document";
     const extension = safeName.toLowerCase().split(".").pop();
     if (!extension || !["pdf", "docx", "txt"].includes(extension)) {
       return NextResponse.json({ error: "Unsupported file type. Use PDF, DOCX or TXT." }, { status: 415 });
@@ -52,7 +52,9 @@ export async function POST(request: NextRequest) {
       if (buffer.subarray(0, 5).toString("ascii") !== "%PDF-") {
         return NextResponse.json({ error: "The file does not appear to be a valid PDF." }, { status: 415 });
       }
-      const result = await pdf(buffer);
+      // Stop text extraction just beyond the accepted page limit, rather than
+      // processing every page of an oversized PDF before rejecting it.
+      const result = await pdf(buffer, { max: MAX_PDF_PAGES + 1 });
       if (result.numpages > MAX_PDF_PAGES) {
         return NextResponse.json({ error: "PDFs are limited to 30 pages in this version." }, { status: 413 });
       }
