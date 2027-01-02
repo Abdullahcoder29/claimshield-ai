@@ -15,11 +15,10 @@ function secure(response: NextResponse) {
   return response;
 }
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
   const pathname = request.nextUrl.pathname;
 
-  // Cookie-authenticated mutation endpoints must not accept cross-site browser requests.
   if (
     pathname.startsWith("/api/") &&
     !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
