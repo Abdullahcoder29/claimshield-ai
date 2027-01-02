@@ -62,3 +62,38 @@ $$;
 
 revoke all on function public.claimshield_consume_monthly_usage(text) from public, anon;
 grant execute on function public.claimshield_consume_monthly_usage(text) to authenticated;
+
+
+create or replace function public.claimshield_get_monthly_usage()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_month date := date_trunc('month', now())::date;
+  v_analyze integer := 0;
+  v_compare integer := 0;
+  v_reset timestamptz := (date_trunc('month', now()) + interval '1 month');
+begin
+  if v_user_id is null then
+    raise exception 'Authentication required' using errcode = '28000';
+  end if;
+
+  select coalesce(max(request_count) filter (where route = 'analyze'), 0),
+         coalesce(max(request_count) filter (where route = 'compare'), 0)
+    into v_analyze, v_compare
+  from public.claimshield_monthly_usage
+  where user_id = v_user_id and usage_month = v_month;
+
+  return jsonb_build_object(
+    'analysis', jsonb_build_object('used', v_analyze, 'limit', 3),
+    'comparison', jsonb_build_object('used', v_compare, 'limit', 2),
+    'reset_at', v_reset
+  );
+end;
+$$;
+
+revoke all on function public.claimshield_get_monthly_usage() from public, anon;
+grant execute on function public.claimshield_get_monthly_usage() to authenticated;
