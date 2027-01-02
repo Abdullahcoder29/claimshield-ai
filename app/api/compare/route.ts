@@ -3,6 +3,7 @@ import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import { compareEvidenceDocuments } from "@/lib/evidence-match";
 import { checkApiRateLimit } from "@/lib/rate-limit";
+import { consumeMonthlyUsage, monthlyUsageResponse } from "@/lib/monthly-usage";
 
 export const runtime = "nodejs";
 const MAX_FILES = 5;
@@ -73,7 +74,11 @@ export async function POST(request: NextRequest) {
     const totalCharacters = documents.reduce((sum, doc) => sum + doc.text.length, 0);
     if (totalCharacters > 500_000) return NextResponse.json({ error: "Combined extracted text exceeds the 500,000 character limit." }, { status: 413 });
 
-    return NextResponse.json({ result: compareEvidenceDocuments(documents) }, {
+    const monthly = await consumeMonthlyUsage("compare");
+    const monthlyError = monthlyUsageResponse(monthly);
+    if (monthlyError) return NextResponse.json({ error: monthlyError.error }, { status: monthlyError.status, headers: { "Cache-Control": "no-store" } });
+
+    return NextResponse.json({ result: compareEvidenceDocuments(documents), usage: monthly }, {
       headers: { "Cache-Control": "no-store" }
     });
   } catch (error) {
