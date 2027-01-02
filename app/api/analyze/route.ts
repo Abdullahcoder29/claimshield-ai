@@ -3,6 +3,7 @@ import pdf from "pdf-parse";
 import mammoth from "mammoth";
 import { analyzeText } from "@/lib/analyze";
 import { checkApiRateLimit } from "@/lib/rate-limit";
+import { consumeMonthlyUsage, monthlyUsageResponse } from "@/lib/monthly-usage";
 
 export const runtime = "nodejs";
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -84,7 +85,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Extracted text exceeds the 200,000 character limit." }, { status: 413 });
     }
 
-    return NextResponse.json({ analysis: analyzeText(normalized, safeName) }, {
+    const monthly = await consumeMonthlyUsage("analyze");
+    const monthlyError = monthlyUsageResponse(monthly);
+    if (monthlyError) return NextResponse.json({ error: monthlyError.error }, { status: monthlyError.status, headers: { "Cache-Control": "no-store" } });
+
+    return NextResponse.json({ analysis: analyzeText(normalized, safeName), usage: monthly }, {
       headers: { "Cache-Control": "no-store" }
     });
   } catch {
