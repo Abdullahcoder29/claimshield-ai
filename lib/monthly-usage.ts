@@ -17,12 +17,10 @@ export async function consumeMonthlyUsage(route: "analyze" | "compare"): Promise
         typeof result.reset_at !== "string") {
       return { allowed: false, unavailable: true };
     }
-    return {
-      allowed: result.allowed,
-      used: result.used,
-      limit: result.limit,
-      resetAt: result.reset_at
-    };
+    if (result.allowed) {
+      return { allowed: true, used: result.used, limit: result.limit, resetAt: result.reset_at };
+    }
+    return { allowed: false, used: result.used, limit: result.limit, resetAt: result.reset_at };
   } catch {
     return { allowed: false, unavailable: true };
   }
