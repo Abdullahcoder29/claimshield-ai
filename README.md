@@ -23,15 +23,17 @@ ClaimShield AI is an educational document-screening workspace for organizing con
 - Excuse Buster: flags common response themes (evidence, coverage period, alleged misuse, timing, refund, third-party responsibility and exclusions) and suggests neutral verification questions and records.
 - Counter-argument review checklist remains a limited keyword/topic aid; it does not decide legal merits.
 - Export screening results as TXT or use the browser's Print / Save PDF function.
+- Optional Review History stores review metadata only (for example file name, coverage, status, extracted-character count and finding count). It does not store uploaded files, extracted document text or draft contents. Users can delete saved history records.
+- Free Pilot monthly allowance: up to 3 document reviews and 2 evidence comparisons per signed-in account; the dashboard displays usage and the monthly reset date. Separate short-window API rate limits also apply.
 - A [Privacy & Data Handling transparency notice](/privacy) explains current MVP behaviour and limitations.
 
 ## Privacy and security status
 
-Supabase authentication protects the workspace and analysis APIs. The current middleware rejects unauthenticated API requests and checks the origin of cookie-authenticated API mutations. These controls are a baseline and do not constitute a complete security program.
+Supabase authentication protects the workspace and analysis APIs. Cookie-authenticated API mutations check the request origin. Analysis APIs use per-user short-window rate limits and a separate monthly usage allowance. These controls are a baseline and do not constitute a complete security program.
 
-Uploaded files are processed in request memory by the analysis routes and are not intentionally persisted by this application as user documents. The MVP does not include an in-app document library or document-history feature. This does not guarantee that hosting, authentication or infrastructure providers retain no operational metadata.
+Uploaded files are processed in request memory by the analysis routes and are not intentionally persisted by this application as user documents. Review History is separate: when a user chooses to save a review, the application stores limited metadata in Supabase (file name, coverage, status, extracted character count and finding count). It does not save the uploaded file, extracted text or draft contents in Review History. Users can delete saved review-history records. This does not guarantee that hosting, authentication or infrastructure providers retain no operational metadata.
 
-Per-user API rate limiting is now implemented through a Supabase database function and applied to both analysis APIs: up to 10 analysis requests and 5 comparison requests per authenticated user per 60-second window. The API fails closed with a temporary service error if the rate-limit function is unavailable. These limits are basic abuse controls, not a complete security program. The MVP also does not currently provide malware scanning, OCR, secure long-term document storage, user-facing retention/deletion controls for uploaded files, audit logging, comprehensive monitoring, or independently audited security.
+The MVP does not currently provide malware scanning, OCR, secure long-term document storage, user-facing retention/deletion controls for uploaded files, audit logging, comprehensive monitoring, or independently audited security.
 
 Until a complete privacy policy, retention schedule, provider review and security assessment are published, do not upload identity documents, bank or payment credentials, medical records, passwords, or confidential third-party information. Remove unnecessary personal details before using the screening tools.
 
@@ -41,8 +43,8 @@ The analyzer uses deterministic keyword matching, not an AI model. A detected re
 
 ## Before public launch
 
-1. Expand automated unit and integration tests, including malicious and malformed document cases, and add direct tests for rate-limit behaviour.
-2. Define a complete privacy policy, lawful processing basis, retention schedule and deletion controls.
+1. Expand automated unit and integration tests, including malicious and malformed document cases, and add direct tests for rate-limit and monthly-quota behaviour.
+2. Define a complete privacy policy, lawful processing basis, retention schedule and deletion controls for any personal data.
 3. Review PDF/DOCX parser security and dependency advisories.
 4. Obtain jurisdiction-specific legal review of templates and product claims.
 5. Add monitoring, backups, incident response and deployment hardening.
