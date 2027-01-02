@@ -25,7 +25,8 @@ async function extract(file: File): Promise<{ fileName: string; text: string }> 
 
   if (extension === "pdf") {
     if (buffer.subarray(0, 5).toString("ascii") !== "%PDF-") throw new Error(fileName + ": invalid PDF file.");
-    const parsed = await pdf(buffer);
+    // Bound extraction to one page beyond the accepted limit before rejecting.
+    const parsed = await pdf(buffer, { max: MAX_PDF_PAGES + 1 });
     if (parsed.numpages > MAX_PDF_PAGES) throw new Error(fileName + ": PDFs are limited to 30 pages.");
     text = parsed.text;
   } else if (extension === "docx") {
